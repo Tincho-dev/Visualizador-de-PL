@@ -1,0 +1,310 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Visualizador de Programacion Lineal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Tahoma, sans-serif; background: #0f1117; color: #e0e0e0; display: flex; flex-direction: column; min-height: 100vh; }
+  header { background: #161b27; padding: 12px 24px; border-bottom: 2px solid #1e2d45; display: flex; align-items: baseline; gap: 16px; }
+  header h1 { font-size: 1.2rem; color: #60a5fa; font-weight: 700; }
+  header p  { font-size: 0.8rem; color: #6b7280; }
+  .main { display: flex; flex: 1; overflow: hidden; }
+  .controls { width: 340px; min-width: 310px; background: #161b27; padding: 14px; overflow-y: auto; border-right: 1px solid #1e2d45; display: flex; flex-direction: column; gap: 14px; }
+  .section-title { font-size: 0.66rem; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #60a5fa; margin-bottom: 9px; padding-bottom: 5px; border-bottom: 1px solid #1e2d45; }
+  .constraint { background: #0f1117; border-radius: 7px; padding: 10px 11px 12px; margin-bottom: 7px; border-left: 3px solid #333; }
+  .constraint.r1 { border-left-color: #f87171; }
+  .constraint.r2 { border-left-color: #fb923c; }
+  .constraint.r3 { border-left-color: #34d399; }
+  .clabel { font-size: 0.7rem; color: #6b7280; margin-bottom: 8px; }
+  .formula { display: inline-flex; align-items: center; gap: 2px; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  .fval { font-weight: 700; } .fval.pos { color: #e0e0e0; } .fval.neg { color: #f87171; }
+  .fop { color: #4b5563; font-size: 0.75rem; }
+  .srow { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+  .srow-label { width: 20px; font-size: 0.75rem; color: #6b7280; flex-shrink: 0; text-align: right; }
+  .srow input[type=range] { flex: 1; cursor: pointer; height: 4px; }
+  .sval { width: 36px; text-align: right; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sval.pos { color: #e0e0e0; } .sval.neg { color: #f87171; }
+  .r1 input[type=range] { accent-color: #f87171; }
+  .r2 input[type=range] { accent-color: #fb923c; }
+  .r3 input[type=range] { accent-color: #34d399; }
+  .obj-box input[type=range] { accent-color: #a78bfa; }
+  .rhs-row { display: flex; align-items: center; gap: 7px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #1a2035; }
+  .rhs-row label { font-size: 0.75rem; color: #6b7280; }
+  .ci-rhs { width: 70px; padding: 4px 6px; background: #1a2035; border: 1px solid #2d3a50; border-radius: 5px; color: #e0e0e0; font-size: 0.83rem; text-align: center; }
+  .ci-rhs:focus { outline: none; border-color: #60a5fa; }
+  .obj-box { background: #0f1117; border-radius: 7px; padding: 10px 11px 12px; border-left: 3px solid #a78bfa; }
+  .slider-box { background: #0f1117; border-radius: 7px; padding: 11px 12px; }
+  .slider-header { display: flex; justify-content: space-between; font-size: 0.8rem; color: #9ca3af; margin-bottom: 7px; }
+  .slider-header strong { color: #a78bfa; font-size: 0.92rem; }
+  #z-slider { width: 100%; accent-color: #a78bfa; cursor: pointer; }
+  .slider-ticks { display: flex; justify-content: space-between; font-size: 0.67rem; color: #4b5563; margin-top: 4px; }
+  .tick-opt { color: #a78bfa; font-weight: 700; }
+  .result-box { background: #0f1117; border-radius: 7px; padding: 13px 12px; text-align: center; }
+  .result-z { font-size: 1.8rem; font-weight: 800; color: #4ade80; line-height: 1; }
+  .result-zlabel { font-size: 0.72rem; color: #6b7280; margin-top: 3px; }
+  .result-point { font-size: 0.86rem; color: #d1d5db; margin-top: 8px; }
+  .no-feasible { color: #f87171; font-size: 0.85rem; }
+  .legend { display: flex; flex-direction: column; gap: 5px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.77rem; color: #9ca3af; }
+  .legend-line { width: 28px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+  .btn-reset { width: 100%; padding: 9px 0; background: #1a2035; border: 1px solid #2d3a50; border-radius: 7px; color: #9ca3af; font-size: 0.8rem; font-family: inherit; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .btn-reset:hover { background: #1e2d45; color: #e0e0e0; border-color: #60a5fa; }
+  .btn-reset svg { flex-shrink: 0; }
+  .legend-dash { background: repeating-linear-gradient(to right, #a78bfa 0, #a78bfa 6px, transparent 6px, transparent 10px); }
+  .canvas-area { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0f1117; }
+  canvas { background: #0d1117; border-radius: 10px; border: 1px solid #1e2d45; box-shadow: 0 4px 24px rgba(0,0,0,0.5); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Visualizador de Programacion Lineal</h1>
+  <p>2 variables &nbsp;·&nbsp; 3 restricciones &nbsp;·&nbsp; Maximizacion</p>
+</header>
+<div class="main">
+  <div class="controls">
+    <div>
+      <div class="section-title">Restricciones (&le;)</div>
+      <div class="constraint r1">
+        <div class="clabel">R1: <span class="formula" id="form1"></span></div>
+        <div class="srow"><span class="srow-label">x&#8321;</span><input type="range" id="a1" min="-10" max="10" step="0.5" value="2"><span class="sval pos" id="a1v">2</span></div>
+        <div class="srow"><span class="srow-label">x&#8322;</span><input type="range" id="b1" min="-10" max="10" step="0.5" value="1"><span class="sval pos" id="b1v">1</span></div>
+        <div class="rhs-row"><label>&le;</label><input class="ci-rhs" id="c1" type="number" value="14" step="1" min="0"></div>
+      </div>
+      <div class="constraint r2">
+        <div class="clabel">R2: <span class="formula" id="form2"></span></div>
+        <div class="srow"><span class="srow-label">x&#8321;</span><input type="range" id="a2" min="-10" max="10" step="0.5" value="1"><span class="sval pos" id="a2v">1</span></div>
+        <div class="srow"><span class="srow-label">x&#8322;</span><input type="range" id="b2" min="-10" max="10" step="0.5" value="2"><span class="sval pos" id="b2v">2</span></div>
+        <div class="rhs-row"><label>&le;</label><input class="ci-rhs" id="c2" type="number" value="14" step="1" min="0"></div>
+      </div>
+      <div class="constraint r3">
+        <div class="clabel">R3: <span class="formula" id="form3"></span></div>
+        <div class="srow"><span class="srow-label">x&#8321;</span><input type="range" id="a3" min="-10" max="10" step="0.5" value="1"><span class="sval pos" id="a3v">1</span></div>
+        <div class="srow"><span class="srow-label">x&#8322;</span><input type="range" id="b3" min="-10" max="10" step="0.5" value="1"><span class="sval pos" id="b3v">1</span></div>
+        <div class="rhs-row"><label>&le;</label><input class="ci-rhs" id="c3" type="number" value="8" step="1" min="0"></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Funcion Objetivo</div>
+      <div class="obj-box">
+        <div class="clabel">Max Z = <span class="formula" id="form-obj"></span></div>
+        <div class="srow"><span class="srow-label">x&#8321;</span><input type="range" id="cx" min="-10" max="10" step="0.5" value="3"><span class="sval pos" id="cxv">3</span></div>
+        <div class="srow"><span class="srow-label">x&#8322;</span><input type="range" id="cy" min="-10" max="10" step="0.5" value="2"><span class="sval pos" id="cyv">2</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Desplazar Recta Objetivo</div>
+      <div class="slider-box">
+        <div class="slider-header"><span>Z =</span><strong id="z-val">0.0</strong></div>
+        <input type="range" id="z-slider" min="0" max="30" value="0" step="0.5">
+        <div class="slider-ticks"><span>0</span><span class="tick-opt" id="z-opt-tick">Z* = &mdash;</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Solucion Optima</div>
+      <div class="result-box">
+        <div class="result-z" id="opt-z">&mdash;</div>
+        <div class="result-zlabel">Z* (valor maximo)</div>
+        <div class="result-point" id="opt-pt">&mdash;</div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Leyenda</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#f87171"></div>Restriccion 1</div>
+        <div class="legend-item"><div class="legend-line" style="background:#fb923c"></div>Restriccion 2</div>
+        <div class="legend-item"><div class="legend-line" style="background:#34d399"></div>Restriccion 3</div>
+        <div class="legend-item"><div class="legend-line legend-dash"></div>Funcion objetivo (Z actual)</div>
+        <div class="legend-item"><div class="legend-line" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25)"></div>Region factible</div>
+        <div class="legend-item"><div style="width:12px;height:12px;border-radius:50%;background:#4ade80;border:2px solid #fff;flex-shrink:0"></div>Punto optimo</div>
+      </div>
+    </div>
+    <div>
+      <button class="btn-reset" onclick="resetDefaults()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.36"/></svg>
+        Restablecer valores por defecto
+      </button>
+    </div>
+  </div>
+  <div class="canvas-area"><canvas id="canvas" width="640" height="580"></canvas></div>
+</div>
+<script>
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
+const PAD={left:58,right:32,top:32,bottom:52};
+const CW=canvas.width-PAD.left-PAD.right,CH=canvas.height-PAD.top-PAD.bottom;
+let VIEW=18;
+function wx(x){return PAD.left+(x/VIEW)*CW;}
+function wy(y){return PAD.top+CH-(y/VIEW)*CH;}
+const COEF_IDS=["a1","b1","a2","b2","a3","b3","cx","cy"];
+function fmt(v){return v%1===0?String(v):v.toFixed(1);}
+function fmtA(v){return Math.abs(v)%1===0?String(Math.abs(v)):Math.abs(v).toFixed(1);}
+function buildFormula2(a,b){
+  var sa=a<0?"&#8722;":"",clsA=a<0?"neg":"pos";
+  var sb=b<0?"&#8722; ":"+ ",clsB=b<0?"neg":"pos";
+  return "<span class='fval "+clsA+"'>"+sa+fmtA(a)+"</span><span class='fop'> x\u2081 </span>"+
+         "<span class='fop'>"+sb+"</span><span class='fval "+clsB+"'>"+fmtA(b)+"</span><span class='fop'> x\u2082</span>";
+}
+function refreshDisplays(){
+  COEF_IDS.forEach(function(id){
+    var v=parseFloat(document.getElementById(id).value);
+    var el=document.getElementById(id+"v");
+    el.textContent=fmt(v); el.className="sval "+(v<0?"neg":"pos");
+  });
+  [["a1","b1","c1","form1"],["a2","b2","c2","form2"],["a3","b3","c3","form3"]].forEach(function(t){
+    var a=parseFloat(document.getElementById(t[0]).value);
+    var b=parseFloat(document.getElementById(t[1]).value);
+    var c=parseFloat(document.getElementById(t[2]).value)||0;
+    document.getElementById(t[3]).innerHTML=buildFormula2(a,b)+
+      "<span class='fop'> \u2264 </span><span class='fval pos'>"+fmt(c)+"</span>";
+  });
+  var cx=parseFloat(document.getElementById("cx").value);
+  var cy=parseFloat(document.getElementById("cy").value);
+  document.getElementById("form-obj").innerHTML=buildFormula2(cx,cy);
+}
+function clipHP(poly,a,b,c){
+  if(!poly.length)return[];
+  var EPS=1e-9,out=[];
+  for(var i=0;i<poly.length;i++){
+    var cur=poly[i],nxt=poly[(i+1)%poly.length];
+    var dc=a*cur.x+b*cur.y-c,dn=a*nxt.x+b*nxt.y-c;
+    if(dc<=EPS)out.push(cur);
+    if((dc<=EPS)!==(dn<=EPS)){
+      var denom=a*(nxt.x-cur.x)+b*(nxt.y-cur.y);
+      if(Math.abs(denom)>1e-12){var t=(c-a*cur.x-b*cur.y)/denom;out.push({x:cur.x+t*(nxt.x-cur.x),y:cur.y+t*(nxt.y-cur.y)});}
+    }
+  }
+  return out;
+}
+function feasiblePoly(p){
+  var M=VIEW*5,poly=[{x:0,y:0},{x:M,y:0},{x:M,y:M},{x:0,y:M}];
+  poly=clipHP(poly,p.a1,p.b1,p.c1);poly=clipHP(poly,p.a2,p.b2,p.c2);poly=clipHP(poly,p.a3,p.b3,p.c3);
+  poly=clipHP(poly,-1,0,0);poly=clipHP(poly,0,-1,0);
+  return poly;
+}
+function optimal(poly,cx,cy){
+  if(!poly.length)return null;
+  var best=null,bestZ=-Infinity;
+  for(var i=0;i<poly.length;i++){var z=cx*poly[i].x+cy*poly[i].y;if(z>bestZ){bestZ=z;best=poly[i];}}
+  return{pt:best,Z:bestZ};
+}
+function lineEndpoints(a,b,c){
+  var E=0.02,pts=[];
+  if(Math.abs(b)>1e-9){var y0=c/b,yM=(c-a*VIEW)/b;if(y0>=-E&&y0<=VIEW+E)pts.push({x:0,y:y0});if(yM>=-E&&yM<=VIEW+E)pts.push({x:VIEW,y:yM});}
+  if(Math.abs(a)>1e-9){var x0=c/a,xM=(c-b*VIEW)/a;if(x0>=-E&&x0<=VIEW+E)pts.push({x:x0,y:0});if(xM>=-E&&xM<=VIEW+E)pts.push({x:xM,y:VIEW});}
+  pts=pts.filter(function(p,i,arr){return arr.findIndex(function(q){return Math.hypot(q.x-p.x,q.y-p.y)<0.05;})===i;});
+  return pts.length>=2?[pts[0],pts[pts.length-1]]:[];
+}
+function drawGrid(){
+  var step=VIEW<=20?2:VIEW<=50?5:10;
+  ctx.strokeStyle="#1e2a3a";ctx.lineWidth=1;
+  for(var v=0;v<=VIEW;v+=step){ctx.beginPath();ctx.moveTo(wx(v),wy(0));ctx.lineTo(wx(v),wy(VIEW));ctx.stroke();ctx.beginPath();ctx.moveTo(wx(0),wy(v));ctx.lineTo(wx(VIEW),wy(v));ctx.stroke();}
+}
+function drawAxes(){
+  var step=VIEW<=20?2:VIEW<=50?5:10;
+  ctx.strokeStyle="#374151";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(wx(0),wy(0));ctx.lineTo(wx(VIEW),wy(0));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(wx(0),wy(0));ctx.lineTo(wx(0),wy(VIEW));ctx.stroke();
+  ctx.fillStyle="#6b7280";ctx.font="11px Segoe UI";ctx.textAlign="center";
+  for(var x=step;x<=VIEW;x+=step){ctx.fillText(x%1===0?x:x.toFixed(1),wx(x),wy(0)+17);ctx.strokeStyle="#2d3a50";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wx(x),wy(0));ctx.lineTo(wx(x),wy(0)+5);ctx.stroke();}
+  ctx.textAlign="right";
+  for(var y=step;y<=VIEW;y+=step){ctx.fillText(y%1===0?y:y.toFixed(1),wx(0)-6,wy(y)+4);ctx.strokeStyle="#2d3a50";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wx(0),wy(y));ctx.lineTo(wx(0)-5,wy(y));ctx.stroke();}
+  ctx.fillStyle="#9ca3af";ctx.font="bold 13px Segoe UI";ctx.textAlign="center";
+  ctx.fillText("x\u2081",wx(VIEW)+18,wy(0)+5);ctx.fillText("x\u2082",wx(0),wy(VIEW)-14);
+  ctx.fillStyle="#4b5563";ctx.font="11px Segoe UI";ctx.textAlign="right";ctx.fillText("0",wx(0)-5,wy(0)+15);
+}
+function drawFeasibleRegion(poly){
+  if(poly.length<3)return;
+  ctx.beginPath();ctx.moveTo(wx(poly[0].x),wy(poly[0].y));
+  for(var i=1;i<poly.length;i++)ctx.lineTo(wx(poly[i].x),wy(poly[i].y));
+  ctx.closePath();
+  var grd=ctx.createLinearGradient(wx(0),wy(VIEW),wx(VIEW),wy(0));
+  grd.addColorStop(0,"rgba(96,165,250,0.13)");grd.addColorStop(1,"rgba(167,139,250,0.10)");
+  ctx.fillStyle=grd;ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.18)";ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
+}
+function drawConstraintLine(a,b,c,color){
+  var pts=lineEndpoints(a,b,c);if(pts.length<2)return;
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(wx(pts[0].x),wy(pts[0].y));ctx.lineTo(wx(pts[1].x),wy(pts[1].y));ctx.stroke();
+}
+function drawObjectiveLine(cx,cy,Z,color){
+  if(Math.abs(cx)+Math.abs(cy)<1e-9)return;
+  var pts=lineEndpoints(cx,cy,Z);if(pts.length<2)return;
+  ctx.shadowColor=color;ctx.shadowBlur=8;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash([9,5]);
+  ctx.beginPath();ctx.moveTo(wx(pts[0].x),wy(pts[0].y));ctx.lineTo(wx(pts[1].x),wy(pts[1].y));ctx.stroke();
+  ctx.setLineDash([]);ctx.shadowBlur=0;
+  var mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
+  ctx.fillStyle=color;ctx.font="bold 11px Segoe UI";ctx.textAlign="left";
+  ctx.fillText("Z = "+Z.toFixed(1),wx(mx)+7,wy(my)-7);
+}
+function drawVertices(poly,optPt){
+  for(var i=0;i<poly.length;i++){
+    var v=poly[i];
+    if(optPt&&Math.abs(v.x-optPt.x)<0.01&&Math.abs(v.y-optPt.y)<0.01)continue;
+    ctx.fillStyle="rgba(255,255,255,0.55)";ctx.strokeStyle="rgba(255,255,255,0.2)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(wx(v.x),wy(v.y),4,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+}
+function drawOptimalPoint(pt){
+  if(!pt)return;
+  ctx.shadowColor="#4ade80";ctx.shadowBlur=14;ctx.fillStyle="#4ade80";
+  ctx.beginPath();ctx.arc(wx(pt.x),wy(pt.y),8,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle="#4ade80";ctx.font="bold 11px Segoe UI";ctx.textAlign="left";
+  ctx.fillText("("+r2(pt.x)+", "+r2(pt.y)+")",wx(pt.x)+12,wy(pt.y)-8);
+}
+function r2(v){return Math.round(v*100)/100;}
+function getP(){
+  var n=function(id){return parseFloat(document.getElementById(id).value)||0;};
+  return{a1:n("a1"),b1:n("b1"),c1:n("c1"),a2:n("a2"),b2:n("b2"),c2:n("c2"),a3:n("a3"),b3:n("b3"),c3:n("c3"),cx:n("cx"),cy:n("cy"),Z:parseFloat(document.getElementById("z-slider").value)||0};
+}
+function computeView(p){
+  var vals=[];
+  [[p.a1,p.b1,p.c1],[p.a2,p.b2,p.c2],[p.a3,p.b3,p.c3]].forEach(function(t){
+    if(t[2]>0){if(t[0]>1e-9)vals.push(t[2]/t[0]);if(t[1]>1e-9)vals.push(t[2]/t[1]);}
+  });
+  return Math.max(vals.length?Math.max.apply(null,vals)*1.25:20,8);
+}
+var prevMax=0;
+function update(){
+  refreshDisplays();
+  var p=getP();VIEW=computeView(p);
+  var poly=feasiblePoly(p),opt=optimal(poly,p.cx,p.cy),optZ=opt?opt.Z:0;
+  var slider=document.getElementById("z-slider");
+  var newMax=Math.max(optZ*1.3,10);
+  if(Math.abs(newMax-prevMax)>0.1){slider.max=newMax.toFixed(1);prevMax=newMax;}
+  var sv=Math.min(parseFloat(slider.value),parseFloat(slider.max));
+  slider.value=sv;p.Z=sv;
+  document.getElementById("z-val").textContent=sv.toFixed(1);
+  document.getElementById("z-opt-tick").textContent=opt?"Z* = "+optZ.toFixed(2):"No factible";
+  if(opt){
+    document.getElementById("opt-z").textContent=opt.Z.toFixed(2);
+    document.getElementById("opt-z").className="result-z";
+    document.getElementById("opt-pt").textContent="x\u2081* = "+r2(opt.pt.x)+"    x\u2082* = "+r2(opt.pt.y);
+  }else{
+    document.getElementById("opt-z").textContent="\u2014";
+    document.getElementById("opt-pt").innerHTML="<span class='no-feasible'>Sin region factible</span>";
+  }
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawGrid();drawAxes();drawFeasibleRegion(poly);
+  drawConstraintLine(p.a1,p.b1,p.c1,"#f87171");
+  drawConstraintLine(p.a2,p.b2,p.c2,"#fb923c");
+  drawConstraintLine(p.a3,p.b3,p.c3,"#34d399");
+  drawObjectiveLine(p.cx,p.cy,p.Z,"#a78bfa");
+  drawVertices(poly,opt?opt.pt:null);
+  if(opt)drawOptimalPoint(opt.pt);
+}
+var DEFAULTS={a1:2,b1:1,c1:14,a2:1,b2:2,c2:14,a3:1,b3:1,c3:8,cx:3,cy:2};
+function resetDefaults(){
+  Object.keys(DEFAULTS).forEach(function(id){
+    document.getElementById(id).value=DEFAULTS[id];
+  });
+  document.getElementById("z-slider").value=0;
+  prevMax=0;
+  update();
+}
+document.querySelectorAll("input").forEach(function(el){el.addEventListener("input",update);});
+update();
+</script>
+</body>
+</html>
